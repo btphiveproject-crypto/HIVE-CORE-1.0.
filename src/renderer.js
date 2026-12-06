@@ -1,0 +1,44 @@
+const pageContent = {
+  dashboard: ["Vue d'ensemble", "Le centre de contrôle de votre écosystème professionnel."],
+  organizations: ["Organisations", "La gestion multi-entreprise sera intégrée dans le prochain lot."],
+  users: ["Utilisateurs & accès", "L'identité, les comptes et les permissions seront configurés dans le prochain lot."],
+  applications: ["Applications", "Le catalogue modulaire THE HIVE sera activé progressivement."],
+  security: ["Sécurité & audit", "Les journaux d'audit et les contrôles de sécurité seront ajoutés au socle CORE."],
+  backup: ["Sauvegardes", "La sauvegarde locale et la restauration vérifiée seront développées dans un prochain lot."],
+  ai: ["HIVE AI", "L'orchestrateur central et les agents spécialisés seront intégrés dans une phase dédiée."],
+  settings: ["Paramètres", "Les paramètres système et préférences de l'environnement seront disponibles prochainement."]
+};
+
+let toastTimer;
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+}
+function navigate(page) {
+  const content = pageContent[page];
+  if (!content) return;
+  document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.page === page));
+  document.getElementById("breadcrumb-current").textContent = content[0];
+  document.getElementById("page-title").innerHTML = `${content[0]}<span>.</span>`;
+  document.getElementById("page-description").textContent = content[1];
+  if (page !== "dashboard") showToast("Module prévu dans la feuille de route HIVE CORE 1.0.");
+}
+document.querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.page)));
+document.querySelectorAll("[data-page-link]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.pageLink)));
+document.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", () => {
+  if (button.dataset.action === "explore") navigate("applications");
+  else showToast("La feuille de route est disponible dans docs/03-roadmap.md.");
+}));
+document.getElementById("current-date").textContent = new Intl.DateTimeFormat("fr-FR", {
+  weekday: "long", day: "2-digit", month: "long", year: "numeric"
+}).format(new Date());
+if (window.hiveDesktop?.getAppInfo) {
+  window.hiveDesktop.getAppInfo().then((info) => {
+    document.getElementById("app-version").textContent = `v${info.version}`;
+  }).catch(() => {
+    document.getElementById("app-version").textContent = "v1.0.0";
+  });
+}
