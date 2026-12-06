@@ -21,7 +21,8 @@ const PERMISSIONS = [
   ["organization.members.manage", "Gérer les membres et leurs rôles"],
   ["organization.roles.manage", "Gérer les rôles de l'organisation"],
   ["organization.audit.read", "Consulter les événements d'audit de l'organisation"],
-  ["organization.apps.read", "Consulter les applications disponibles"]
+  ["organization.apps.read", "Consulter les applications disponibles"],
+  ["organization.apps.manage", "Attribuer les applications à l'organisation"]
 ];
 
 const ROLE_DEFINITIONS = [
@@ -38,7 +39,7 @@ const ROLE_GRANTS = {
   org_owner: PERMISSIONS.filter(([code]) => code.startsWith("organization.")).map(([code]) => code),
   org_admin: [
     "organization.read", "organization.update", "organization.members.manage",
-    "organization.roles.manage", "organization.audit.read", "organization.apps.read"
+    "organization.roles.manage", "organization.audit.read", "organization.apps.read", "organization.apps.manage"
   ],
   manager: ["organization.read", "organization.audit.read", "organization.apps.read"],
   member: ["organization.read", "organization.apps.read"],
@@ -165,6 +166,14 @@ function openDatabase(databasePath) {
         BEFORE UPDATE OF role_id ON user_system_roles
         WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'system'
         BEGIN SELECT RAISE(ABORT, 'A system assignment requires a system role'); END;
+      `
+    },
+    {
+      version: 5,
+      name: "organization_application_assignments",
+      sql: `
+        CREATE TABLE organization_apps (organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE, app_id TEXT NOT NULL REFERENCES app_registry(id) ON DELETE CASCADE, assigned_by TEXT REFERENCES users(id) ON DELETE SET NULL, assigned_at TEXT NOT NULL DEFAULT (datetime('now')), PRIMARY KEY (organization_id,app_id));
+        CREATE INDEX idx_organization_apps_app ON organization_apps(app_id);
       `
     },
     {
@@ -356,8 +365,18 @@ function listOrganizationMembers(db, actorId, organizationId) {
   `).all(organizationId);
 }
 
+
+function assertOrgPermission(db,actorId,permission,organizationId){if(!hasPermission(db,actorId,permission,organizationId)){const e=new Error("Permission refusée : "+permission+".");e.code="PERMISSION_DENIED";throw e;}}
+function listAllOrganizations(db,actorId){if(!hasPermission(db,actorId,"platform.organizations.read_all")){const e=new Error("Permission refusée : platform.organizations.read_all.");e.code="PERMISSION_DENIED";throw e;}return db.prepare(`SELECT o.id,o.name,o.slug,o.status,o.created_at AS createdAt,o.updated_at AS updatedAt,(SELECT COUNT(*) FROM organization_memberships m WHERE m.organization_id=o.id) AS memberCount FROM organizations o ORDER BY o.name COLLATE NOCASE`).all();}
+function updateOrganization(db,{actorId,organizationId,name,slug,status}){assertOrgPermission(db,actorId,"organization.update",organizationId);const c=db.prepare("SELECT * FROM organizations WHERE id=?").get(organizationId);if(!c)throw new Error("Organisation introuvable.");const n=String(name??c.name).trim(),s=String(slug??c.slug).trim().toLowerCase(),st=status??c.status;if(!n||n.length>160||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s)||!["active","suspended","archived"].includes(st))throw new Error("Informations d'organisation invalides.");db.prepare("UPDATE organizations SET name=?,slug=?,status=?,updated_at=datetime('now') WHERE id=?").run(n,s,st,organizationId);db.prepare("INSERT INTO audit_events (id,event_type,actor_id,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(),"organization.updated",actorId,"organization",organizationId,JSON.stringify({name:n,slug:s,status:st}));return db.prepare("SELECT id,name,slug,status,created_at AS createdAt,updated_at AS updatedAt FROM organizations WHERE id=?").get(organizationId);}
+function listOrganizationRoles(db,actorId,organizationId){assertOrgPermission(db,actorId,"organization.roles.manage",organizationId);return db.prepare("SELECT code,name FROM roles WHERE scope='organization' ORDER BY name").all();}
+function updateMembership(db,{actorId,organizationId,userId,roleCode,status}){assertOrgPermission(db,actorId,"organization.members.manage",organizationId);if(roleCode)assertOrgPermission(db,actorId,"organization.roles.manage",organizationId);if(status&&!["invited","active","suspended"].includes(status))throw new Error("Statut d'appartenance invalide.");const m=db.prepare("SELECT id FROM organization_memberships WHERE organization_id=? AND user_id=?").get(organizationId,userId);if(!m)throw new Error("Membre introuvable dans cette organisation.");let rid=null;if(roleCode){const r=db.prepare("SELECT id,scope FROM roles WHERE code=?").get(roleCode);if(!r||r.scope!=="organization")throw new Error("Rôle invalide.");rid=r.id;}const tx=db.transaction(()=>{if(rid&&status)db.prepare("UPDATE organization_memberships SET role_id=?,status=? WHERE id=?").run(rid,status,m.id);else if(rid)db.prepare("UPDATE organization_memberships SET role_id=? WHERE id=?").run(rid,m.id);else if(status)db.prepare("UPDATE organization_memberships SET status=? WHERE id=?").run(status,m.id);db.prepare("INSERT INTO audit_events (id,event_type,actor_id,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(),"organization.member.updated",actorId,"user",userId,JSON.stringify({organizationId,roleCode:roleCode||null,status:status||null}));});tx();return db.prepare("SELECT u.id,u.email,u.display_name AS displayName,u.status AS userStatus,m.status AS membershipStatus,r.code AS roleCode,r.name AS roleName FROM organization_memberships m JOIN users u ON u.id=m.user_id JOIN roles r ON r.id=m.role_id WHERE m.organization_id=? AND m.user_id=?").get(organizationId,userId);}
+function updateUserStatus(db,{actorId,userId,status}){if(!hasPermission(db,actorId,"platform.users.manage")){const e=new Error("Permission refusée : platform.users.manage.");e.code="PERMISSION_DENIED";throw e;}if(!["active","suspended","pending"].includes(status))throw new Error("Statut utilisateur invalide.");if(actorId===userId&&status!=="active")throw new Error("Vous ne pouvez pas suspendre votre propre compte.");db.prepare("UPDATE users SET status=?,updated_at=datetime('now') WHERE id=?").run(status,userId);db.prepare("INSERT INTO audit_events (id,event_type,actor_id,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(),"platform.user.status_changed",actorId,"user",userId,JSON.stringify({status}));return db.prepare("SELECT id,email,display_name AS displayName,status FROM users WHERE id=?").get(userId);}
+function listApplicationCatalog(db,actorId,organizationId){assertOrgPermission(db,actorId,"organization.apps.read",organizationId);return db.prepare(`SELECT a.id,a.code,a.name,a.description,a.status,a.version,CASE WHEN oa.organization_id IS NULL THEN 0 ELSE 1 END AS assigned FROM app_registry a LEFT JOIN organization_apps oa ON oa.app_id=a.id AND oa.organization_id=? ORDER BY a.name`).all(organizationId);}
+function setOrganizationApplication(db,{actorId,organizationId,appCode,enabled}){assertOrgPermission(db,actorId,"organization.apps.manage",organizationId);const a=db.prepare("SELECT id FROM app_registry WHERE code=?").get(appCode);if(!a)throw new Error("Application inconnue.");if(enabled)db.prepare("INSERT OR IGNORE INTO organization_apps (organization_id,app_id,assigned_by) VALUES (?,?,?)").run(organizationId,a.id,actorId);else db.prepare("DELETE FROM organization_apps WHERE organization_id=? AND app_id=?").run(organizationId,a.id);db.prepare("INSERT INTO audit_events (id,event_type,actor_id,entity_type,entity_id,details_json) VALUES (?,?,?,?,?,?)").run(randomUUID(),enabled?"organization.app.assigned":"organization.app.unassigned",actorId,"organization",organizationId,JSON.stringify({appCode,enabled:Boolean(enabled)}));return {appCode,assigned:Boolean(enabled)};}
 module.exports = {
-  openDatabase, getDashboardSnapshot, hasPermission, createOrganization,
-  createUserIdentity, listOrganizationsForUser, listOrganizationMembers,
-  MODULES, PERMISSIONS, ROLE_DEFINITIONS
+  openDatabase,getDashboardSnapshot,hasPermission,createOrganization,createUserIdentity,
+  listOrganizationsForUser,listOrganizationMembers,listAllOrganizations,updateOrganization,
+  listOrganizationRoles,updateMembership,updateUserStatus,listApplicationCatalog,setOrganizationApplication,
+  MODULES,PERMISSIONS,ROLE_DEFINITIONS
 };
