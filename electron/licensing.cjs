@@ -2,7 +2,7 @@ const crypto = require("node:crypto");
 const { randomUUID } = require("node:crypto");
 
 function ensureLicenseSchema(db) {
-  db.exec(\`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS app_licenses (
       id TEXT PRIMARY KEY, organization_id TEXT NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
       app_id TEXT NOT NULL REFERENCES app_registry(id) ON DELETE RESTRICT, license_key TEXT NOT NULL UNIQUE,
@@ -20,7 +20,7 @@ function ensureLicenseSchema(db) {
       last_seen_at TEXT NOT NULL DEFAULT(datetime('now')), deactivated_at TEXT, UNIQUE(license_id,device_id)
     );
     CREATE INDEX IF NOT EXISTS idx_license_activations_license ON license_activations(license_id,deactivated_at);
-  \`);
+  `);
   db.prepare("INSERT OR IGNORE INTO schema_migrations(version,name) VALUES(6,'signed_application_licensing')").run();
 }
 
@@ -45,25 +45,25 @@ function verifyToken(token, publicKey) {
 }
 
 function assertPermission(db, actorId, organizationId) {
-  const member = db.prepare(\`SELECT 1 FROM organization_memberships m
+  const member = db.prepare(`SELECT 1 FROM organization_memberships m
     JOIN users u ON u.id=m.user_id AND u.status='active' JOIN roles r ON r.id=m.role_id
     JOIN role_permissions rp ON rp.role_id=r.id JOIN permissions p ON p.id=rp.permission_id
     JOIN organizations o ON o.id=m.organization_id AND o.status='active'
     WHERE m.user_id=? AND m.organization_id=? AND m.status='active'
-    AND p.code='organization.apps.manage' LIMIT 1\`).get(actorId,organizationId);
-  const owner = db.prepare(\`SELECT 1 FROM user_system_roles ur JOIN users u ON u.id=ur.user_id AND u.status='active'
-    JOIN roles r ON r.id=ur.role_id AND r.code='platform_owner' WHERE ur.user_id=? LIMIT 1\`).get(actorId);
+    AND p.code='organization.apps.manage' LIMIT 1`).get(actorId,organizationId);
+  const owner = db.prepare(`SELECT 1 FROM user_system_roles ur JOIN users u ON u.id=ur.user_id AND u.status='active'
+    JOIN roles r ON r.id=ur.role_id AND r.code='platform_owner' WHERE ur.user_id=? LIMIT 1`).get(actorId);
   if (!member && !owner) { const e=new Error("Permission refusée : organization.apps.manage.");e.code="PERMISSION_DENIED";throw e; }
 }
 
 function getOrganizationLicenses(db,actorId,organizationId) {
   assertPermission(db,actorId,organizationId);
-  return db.prepare(\`SELECT l.id,l.license_key licenseKey,l.license_type licenseType,l.status,
+  return db.prepare(`SELECT l.id,l.license_key licenseKey,l.license_type licenseType,l.status,
     l.issued_at issuedAt,l.starts_at startsAt,l.expires_at expiresAt,l.max_devices maxDevices,
     l.features_json featuresJson,a.code appCode,a.name appName,
     (SELECT COUNT(*) FROM license_activations x WHERE x.license_id=l.id AND x.deactivated_at IS NULL) activeDevices
     FROM app_licenses l JOIN app_registry a ON a.id=l.app_id
-    WHERE l.organization_id=? ORDER BY l.created_at DESC\`).all(organizationId).map(x=>({
+    WHERE l.organization_id=? ORDER BY l.created_at DESC`).all(organizationId).map(x=>({
       ...x,features:JSON.parse(x.featuresJson),featuresJson:undefined,
       effectiveStatus:x.status!=="active"?"suspended":(x.expiresAt&&Date.parse(x.expiresAt)<=Date.now()?"expired":(Date.parse(x.startsAt)>Date.now()?"scheduled":"active"))
     }));
