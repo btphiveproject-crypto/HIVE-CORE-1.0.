@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("node:path");
-const { openDatabase, getDashboardSnapshot } = require("./database.cjs");
+const { openDatabase, getDashboardSnapshot, hasPermission, createOrganization, createUserIdentity, listOrganizationsForUser, listOrganizationMembers } = require("./database.cjs");
 const auth = require("./auth.cjs");
 
 const isDevelopment = !app.isPackaged;
@@ -96,6 +96,38 @@ ipcMain.handle("hive:logout", (event) => {
 ipcMain.handle("hive:get-dashboard-data", (event) => {
   requireSession(event);
   return getDashboardSnapshot(database, databasePath);
+});
+
+ipcMain.handle("hive:list-organizations", (event) => {
+  const user = requireSession(event);
+  return listOrganizationsForUser(database, user.id);
+});
+
+ipcMain.handle("hive:create-organization", (event, payload) => {
+  const user = requireSession(event);
+  try {
+    return { ok: true, organization: createOrganization(database, { actorId: user.id, name: payload?.name, slug: payload?.slug }) };
+  } catch (error) {
+    return { ok: false, code: error.code || "ORGANIZATION_CREATE_FAILED", message: error.message };
+  }
+});
+
+ipcMain.handle("hive:list-organization-members", (event, organizationId) => {
+  const user = requireSession(event);
+  return listOrganizationMembers(database, user.id, organizationId);
+});
+
+ipcMain.handle("hive:invite-organization-member", (event, payload) => {
+  const user = requireSession(event);
+  try {
+    const member = createUserIdentity(database, {
+      actorId: user.id, organizationId: payload?.organizationId,
+      email: payload?.email, displayName: payload?.displayName
+    });
+    return { ok: true, member };
+  } catch (error) {
+    return { ok: false, code: error.code || "MEMBER_INVITE_FAILED", message: error.message };
+  }
 });
 
 app.whenReady().then(() => {
