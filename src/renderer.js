@@ -66,8 +66,11 @@ async function loadDashboard() {
   try { applyDashboardData(await window.hiveDesktop.getDashboardData()); }
   catch (error) {
     console.error("[HIVE CORE] Dashboard :", error);
-    if (error.code === "SESSION_REQUIRED") showAuth(false);
-    else showToast("Impossible de lire les données locales.");
+    try {
+      const state = await window.hiveDesktop.getAuthState();
+      if (!state.authenticated) { showAuth(state.setupRequired); return; }
+    } catch {}
+    showToast("Impossible de lire les données locales.");
   }
 }
 function showAuth(setupRequired) {
@@ -119,16 +122,21 @@ document.getElementById("auth-form").addEventListener("submit", async (event) =>
   if (setup) payload.displayName = document.getElementById("auth-name").value;
   try {
     const result = setup ? await window.hiveDesktop.setupOwner(payload) : await window.hiveDesktop.login(payload);
+    if (!result.ok) {
+      errorBox.textContent = result.code === "WEAK_PASSWORD"
+        ? "Choisissez un mot de passe d'au moins 12 caractères."
+        : result.code === "LOGIN_THROTTLED"
+          ? "Trop de tentatives. Réessayez dans 15 minutes."
+          : result.code === "SETUP_ALREADY_COMPLETED"
+            ? "La configuration initiale est déjà terminée. Connectez-vous."
+            : "Impossible de valider ces informations. Vérifiez vos identifiants et réessayez.";
+      if (result.code === "SETUP_ALREADY_COMPLETED") showAuth(false);
+      return;
+    }
     enterApp(result.user);
   } catch (error) {
-    errorBox.textContent = error.code === "WEAK_PASSWORD"
-      ? "Choisissez un mot de passe d'au moins 12 caractères."
-      : error.code === "LOGIN_THROTTLED"
-        ? "Trop de tentatives. Réessayez dans 15 minutes."
-        : error.code === "SETUP_ALREADY_COMPLETED"
-          ? "La configuration initiale est déjà terminée. Connectez-vous."
-          : "Impossible de valider ces informations. Vérifiez vos identifiants et réessayez.";
-    if (error.code === "SETUP_ALREADY_COMPLETED") showAuth(false);
+    console.error("[HIVE CORE] Authentification :", error);
+    errorBox.textContent = "Service d'authentification indisponible. Redémarrez l'application.";
   } finally { submit.disabled = false; }
 });
 document.getElementById("logout-button").addEventListener("click", async () => {
