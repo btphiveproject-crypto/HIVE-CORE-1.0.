@@ -6,7 +6,7 @@
 - Types essai, abonnement et perpétuel; dates de début et d'expiration.
 - Limite locale de postes activés; statut actif, suspendu ou révoqué.
 - Audit des imports et changements de statut.
-- Interface d'import dans le panneau d'administration des organisations.
+- Services IPC sécurisés pour consulter, importer et changer le statut des licences. L'écran d'administration dédié reste à intégrer dans l'interface.
 
 ## Génération des clés
 Exécuter une seule fois : \`npm run license:keys\`.
