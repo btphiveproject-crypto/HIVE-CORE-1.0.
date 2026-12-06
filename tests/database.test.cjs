@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const {
   openDatabase, getDashboardSnapshot, MODULES, hasPermission,
-  createOrganization, createUserIdentity, listOrganizationsForUser
+  createOrganization, createUserIdentity, listOrganizationsForUser, listOrganizationMembers
 } = require("../electron/database.cjs");
 
 describe("HIVE CORE data engine and organization RBAC", function () {
@@ -101,6 +101,23 @@ describe("HIVE CORE data engine and organization RBAC", function () {
         .run("invalid-membership", org.id, anotherUser, systemRole.id);
     });
   });
+  it("lists only members belonging to an organization the actor can access", function () {
+    const ownerId = seedPlatformOwner();
+    const orgA = createOrganization(db, { actorId: ownerId, name: "Société A", slug: "societe-a" });
+    const orgB = createOrganization(db, { actorId: ownerId, name: "Société B", slug: "societe-b" });
+    const member = createUserIdentity(db, {
+      actorId: ownerId, organizationId: orgA.id,
+      email: "membre-a@example.test", displayName: "Membre A"
+    });
+    const membersA = listOrganizationMembers(db, ownerId, orgA.id);
+    assert.equal(membersA.length, 2);
+    assert.ok(membersA.some((item) => item.id === member.id && item.membershipStatus === "invited"));
+    assert.throws(
+      () => listOrganizationMembers(db, member.id, orgB.id),
+      (error) => error.code === "PERMISSION_DENIED"
+    );
+  });
+
   it("keeps migrations and catalogue idempotent after reopening", function () {
     db.close();
     db = openDatabase(file);
