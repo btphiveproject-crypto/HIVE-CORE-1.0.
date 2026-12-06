@@ -2,7 +2,7 @@
 
 ## Objectif du lot
 
-Mettre en place un stockage local persistant, le modèle multi-organisation et le contrôle d'accès RBAC, puis alimenter les indicateurs de la page d'accueil depuis SQLite. L'authentification et les sessions restent à développer.
+Mettre en place un stockage local persistant, le modèle multi-organisation et le contrôle d'accès RBAC, puis alimenter les indicateurs de la page d'accueil depuis SQLite. L'authentification locale et les sessions sont décrites dans le lot 3 (migration 4).
 
 ## Stockage
 
@@ -12,7 +12,7 @@ Mettre en place un stockage local persistant, le modèle multi-organisation et l
 - Mode WAL, clés étrangères activées, délai d'attente SQLite de 5 secondes.
 - Les dépendances natives sont reconstruites pour la version d'Electron via le script `postinstall`.
 
-## Schéma de données — migrations 1 à 3
+## Schéma de données — migrations 1 à 4
 
 | Table | Rôle |
 |---|---|
@@ -29,13 +29,14 @@ Mettre en place un stockage local persistant, le modèle multi-organisation et l
 
 Le catalogue est initialisé avec HIVE ERP, HIVE RH, HIVE BTP, HIVE CAD, HIVE CRM et HIVE AI. Ces entrées sont au statut `planned` et ne signifient pas que les applications sont installées.
 
-La migration v2 ajoute les tables d'organisation, d'identité et de RBAC. La migration v3 ajoute les garde-fous de portée des rôles (system vs organization), y compris pour les changements de rôle ultérieurs.
+La migration v2 ajoute les tables d'organisation, d'identité et de RBAC. La migration v3 ajoute les garde-fous de portée des rôles (system vs organization), y compris pour les changements de rôle ultérieurs. La migration v4 ajoute les identifiants de connexion, les sessions et les verrouillages anti-bruteforce.
 
 ## Communication Electron
 
-Le processus principal ouvre la base et expose uniquement deux lectures ciblées au renderer :
+Le processus principal ouvre la base et expose uniquement des appels ciblés au renderer :
 - `getAppInfo()`
-- `getDashboardData()`
+- `getDashboardData()` (session active obligatoire)
+- `getAuthState()`, `setupOwner()`, `login()` et `logout()` (authentification locale)
 
 Le renderer n'accède jamais directement au fichier SQLite et ne reçoit aucune API SQL générique. L'isolation du contexte, le sandbox et la désactivation de Node Integration sont conservés.
 
@@ -58,8 +59,8 @@ Le script de tests utilise Electron-Mocha afin d'exécuter `better-sqlite3` avec
 
 ## Limites connues
 
-- Pas encore d'authentification, de mots de passe, de sessions ou de récupération de compte.
-- Les opérations d'administration ne sont pas encore exposées à l'interface avant la mise en place d'une session authentifiée.
+- Pas encore de récupération de compte, de réinitialisation de mot de passe ou de gestion des invitations.
+- Les opérations d'administration métier restent à relier aux contrôles RBAC dans leurs services dédiés.
 - Le cloisonnement multi-tenant est défini dans les services d'accès et doit être appliqué à chaque nouveau service métier.
 - Pas encore de sauvegarde/restauration applicative.
 - Pas encore de synchronisation cloud ou réseau.
