@@ -39,7 +39,7 @@ installers/        Packaging et installation
 
 ## Démarrage
 
-Le dépôt est actuellement en phase de fondation. Les choix techniques détaillés et les commandes de démarrage seront ajoutés avec le premier squelette exécutable.
+Le socle desktop est en place. Le moteur SQLite local et la première alimentation du tableau de bord sont en cours d'intégration et de validation.
 
 ## Documentation
 
@@ -50,7 +50,7 @@ Le dépôt est actuellement en phase de fondation. Les choix techniques détaill
 
 ## Statut
 
-**Phase 0 — Cadrage et fondations.** Les fonctionnalités ne sont pas réputées opérationnelles tant qu'elles n'ont pas été implémentées et validées par les tests.
+**Phase 1 — Socle desktop + data engine initial.** Le démarrage Electron, le stockage SQLite local, le catalogue de modules et les indicateurs du tableau de bord sont implémentés. La validation sur un poste Windows reste à effectuer.
 
 
 ## Lancer la première version desktop
@@ -79,4 +79,9 @@ Voir [le guide de démarrage développeur](docs/05-demarrage-developpeur.md).
 - Navigation de démonstration et tableau de bord initial.
 - Packaging Windows NSIS préparé.
 
-Cette version constitue le socle d'interface et de lancement. L'authentification, SQLite, l'API locale, les licences, les sauvegardes et HIVE AI restent à développer et à tester dans les lots suivants.
+Cette version constitue le socle d'interface et de lancement. L'authentification, la gestion des organisations et des permissions, l'API métier, les licences, les sauvegardes et HIVE AI restent à développer et à tester dans les lots suivants.
+
+
+## Moteur de données
+
+Voir [la note technique du moteur SQLite](docs/06-data-engine.md).
