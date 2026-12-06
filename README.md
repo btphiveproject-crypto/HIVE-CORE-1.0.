@@ -51,3 +51,32 @@ Le dépôt est actuellement en phase de fondation. Les choix techniques détaill
 ## Statut
 
 **Phase 0 — Cadrage et fondations.** Les fonctionnalités ne sont pas réputées opérationnelles tant qu'elles n'ont pas été implémentées et validées par les tests.
+
+
+## Lancer la première version desktop
+
+Prérequis : Windows 10/11, Node.js 22.12+ et npm.
+
+```powershell
+npm install
+npm run check
+npm start
+```
+
+Pour produire l'installateur Windows :
+
+```powershell
+npm run dist
+```
+
+Voir [le guide de démarrage développeur](docs/05-demarrage-developpeur.md).
+
+## Socle desktop initial
+
+- Electron avec processus principal et preload séparés.
+- Isolation du contexte, sandbox et Node Integration désactivée.
+- Interface locale HTML/CSS/JavaScript.
+- Navigation de démonstration et tableau de bord initial.
+- Packaging Windows NSIS préparé.
+
+Cette version constitue le socle d'interface et de lancement. L'authentification, SQLite, l'API locale, les licences, les sauvegardes et HIVE AI restent à développer et à tester dans les lots suivants.
