@@ -3,12 +3,13 @@ const pageContent = {
   organizations:["Organisations","Créez et administrez les entreprises de votre écosystème."],
   users:["Utilisateurs & accès","Invitations, rôles, appartenances et statut des comptes."],
   applications:["Applications","Attribuez les applications THE HIVE à chaque organisation."],
+  licenses:["Licences commerciales","Importez et consultez les licences signées par organisation."],
   security:["Sécurité & audit","Historique des opérations et contrôle des accès."],
   backup:["Sauvegardes","Gestion des sauvegardes locales."],
   ai:["HIVE AI","Orchestrateur central et agents spécialisés."],
   settings:["Paramètres","Configuration de votre environnement local."]
 };
-let toastTimer,authenticated=false,currentUser=null,organizations=[],selectedOrganization=null,roles=[],members=[],applications=[];
+let toastTimer,authenticated=false,currentUser=null,organizations=[],selectedOrganization=null,roles=[],members=[],applications=[],licenses=[];
 const $=(s,r=document)=>r.querySelector(s);
 const esc=(v)=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function showToast(message){const el=$("#toast");el.textContent=message;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3000);}
@@ -60,9 +61,24 @@ async function loadOrganizationDetail(){
  try{roles=await window.hiveDesktop.adminListRoles(id);}catch{roles=[];}
  try{applications=await window.hiveDesktop.adminListApplications(id);}catch{applications=[];}
 }
+async function refreshLicenseRows(){
+ const list=$('#license-list');if(!list||!selectedOrganization)return;
+ const result=await window.hiveDesktop.adminListLicenses(selectedOrganization.id);
+ if(!Array.isArray(result)){list.innerHTML='<p class="empty-state">'+esc(result?.message||'Lecture impossible.')+'</p>';return;}
+ licenses=result;
+ list.innerHTML=licenses.map(l=>'<div class="license-row"><span><strong>'+esc(l.appName)+' · '+esc(l.licenseType)+'</strong><small>'+esc(l.licenseKey)+' · '+esc(l.effectiveStatus)+' · Postes '+l.activeDevices+'/'+l.maxDevices+'</small></span><small>'+esc(l.expiresAt||'Sans expiration')+'</small></div>').join('')||'<p class="empty-state">Aucune licence enregistrée.</p>';
+}
+async function renderLicensesPage(){
+ const host=$('#admin-workspace');host.hidden=false;await refreshOrganizations();
+ host.innerHTML='<div class="admin-panel license-page"><div class="panel-heading"><div><div class="eyebrow">CONTRATS LOGICIELS</div><h3>Gestion des licences commerciales</h3></div></div><label class="license-org-label">Organisation<select id="license-org-select">'+organizations.map(o=>'<option value="'+esc(o.id)+'" '+(selectedOrganization?.id===o.id?'selected':'')+'>'+esc(o.name)+'</option>').join('')+'</select></label><form id="license-import-form" class="admin-form"><label>Jeton de licence signé<textarea name="token" rows="5" required placeholder="Collez le contenu du fichier .hive-license"></textarea></label><button class="primary-button" type="submit">Vérifier et activer sur ce poste</button></form><div id="license-list" class="license-list"></div><p class="helper-note">L’application doit d’abord être attribuée à l’organisation dans le catalogue. La clé publique de vérification doit être configurée avant le premier import.</p></div>';
+ if(!organizations.length){$('#license-list').innerHTML='<p class="empty-state">Créez d’abord une organisation.</p>';return;}
+ if(!selectedOrganization||!organizations.some(o=>o.id===selectedOrganization.id))selectedOrganization=organizations[0];
+ $('#license-org-select').value=selectedOrganization.id;await refreshLicenseRows();
+}
 async function navigate(page){
  if(!pageContent[page])return;setPageChrome(page);
  if(page==="dashboard"){ $("#admin-workspace").hidden=true;await loadDashboard();return;}
+ if(page==="licenses"){await renderLicensesPage();return;}
  if(["organizations","users","applications"].includes(page)){
   await refreshOrganizations();
   if(selectedOrganization)await loadOrganizationDetail();
@@ -78,11 +94,13 @@ $("#admin-workspace").addEventListener("click",async e=>{
 });
 $("#admin-workspace").addEventListener("submit",async e=>{
  e.preventDefault();const form=e.target,fd=new FormData(form);
+ if(form.id==="license-import-form"){const r=await window.hiveDesktop.adminInstallLicense({organizationId:selectedOrganization.id,token:fd.get("token")});if(!r.ok){showToast(r.message||"Import de licence impossible.");return;}form.reset();await refreshLicenseRows();showToast("Licence vérifiée et activée sur ce poste.");return;}
  if(form.id==="org-create-form"){const name=fd.get("name"),slug=fd.get("slug");const r=await window.hiveDesktop.createOrganization({name,slug});if(!r.ok){showToast(r.message||"Création impossible.");return;}selectedOrganization=r.organization;await refreshOrganizations();await loadOrganizationDetail();renderAdmin("organizations");showToast("Organisation créée.");}
  if(form.id==="org-edit-form"){const r=await window.hiveDesktop.adminUpdateOrganization({organizationId:selectedOrganization.id,name:fd.get("name"),slug:fd.get("slug"),status:fd.get("status")});if(!r.ok){showToast(r.message||"Modification impossible.");return;}selectedOrganization=r.organization;await refreshOrganizations();await loadOrganizationDetail();renderAdmin("organizations");showToast("Fiche organisation mise à jour.");}
  if(form.id==="invite-form"){const r=await window.hiveDesktop.inviteOrganizationMember({organizationId:selectedOrganization.id,email:fd.get("email"),displayName:fd.get("displayName")});if(!r.ok){showToast(r.message||"Invitation impossible.");return;}await loadOrganizationDetail();renderAdmin("users");showToast("Invitation enregistrée.");}
 });
 $("#admin-workspace").addEventListener("change",async e=>{
+ const orgSelect=e.target.closest("#license-org-select");if(orgSelect){selectedOrganization=organizations.find(o=>o.id===orgSelect.value)||null;await refreshLicenseRows();return;}
  const role=e.target.closest("[data-member-role]"),status=e.target.closest("[data-member-status]"),app=e.target.closest("[data-app-code]");
  if(role||status){const userId=(role||status).dataset.memberRole||(status&&status.dataset.memberStatus);const m=members.find(x=>x.id===userId);const payload={organizationId:selectedOrganization.id,userId};if(role)payload.roleCode=role.value;if(status)payload.status=status.value;const r=await window.hiveDesktop.adminUpdateMember(payload);if(!r.ok){showToast(r.message||"Modification refusée.");await loadOrganizationDetail();renderAdmin("users");return;}await loadOrganizationDetail();renderAdmin("users");showToast("Droits du membre mis à jour.");}
  if(app){const r=await window.hiveDesktop.adminSetApplication({organizationId:selectedOrganization.id,appCode:app.dataset.appCode,enabled:app.checked});if(!r.ok){showToast(r.message||"Attribution refusée.");await loadOrganizationDetail();renderAdmin("applications");return;}await loadOrganizationDetail();renderAdmin("applications");showToast("Catalogue de l’organisation mis à jour.");}
