@@ -10,5 +10,12 @@ contextBridge.exposeInMainWorld("hiveDesktop", Object.freeze({
   listOrganizations: () => ipcRenderer.invoke("hive:list-organizations"),
   createOrganization: (payload) => ipcRenderer.invoke("hive:create-organization", payload),
   listOrganizationMembers: (organizationId) => ipcRenderer.invoke("hive:list-organization-members", organizationId),
-  inviteOrganizationMember: (payload) => ipcRenderer.invoke("hive:invite-organization-member", payload)
+  inviteOrganizationMember: (payload) => ipcRenderer.invoke("hive:invite-organization-member", payload),
+  adminListOrganizations: () => ipcRenderer.invoke("hive:admin:list-organizations"),
+  adminUpdateOrganization: (payload) => ipcRenderer.invoke("hive:admin:update-organization", payload),
+  adminListRoles: (id) => ipcRenderer.invoke("hive:admin:list-roles", id),
+  adminUpdateMember: (payload) => ipcRenderer.invoke("hive:admin:update-member", payload),
+  adminUpdateUserStatus: (payload) => ipcRenderer.invoke("hive:admin:update-user-status", payload),
+  adminListApplications: (id) => ipcRenderer.invoke("hive:admin:list-applications", id),
+  adminSetApplication: (payload) => ipcRenderer.invoke("hive:admin:set-application", payload)
 }));
