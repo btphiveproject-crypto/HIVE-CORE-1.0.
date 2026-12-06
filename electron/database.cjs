@@ -149,6 +149,14 @@ function openDatabase(databasePath) {
         CREATE INDEX idx_memberships_user ON organization_memberships(user_id, status);
         CREATE INDEX idx_memberships_org ON organization_memberships(organization_id, status);
         CREATE INDEX idx_users_email ON users(email);
+        CREATE TRIGGER validate_org_membership_role
+        BEFORE INSERT ON organization_memberships
+        WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'organization'
+        BEGIN SELECT RAISE(ABORT, 'An organization membership requires an organization role'); END;
+        CREATE TRIGGER validate_system_role_scope
+        BEFORE INSERT ON user_system_roles
+        WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'system'
+        BEGIN SELECT RAISE(ABORT, 'A system assignment requires a system role'); END;
       `
     }
   ];
@@ -188,6 +196,7 @@ function hasPermission(db, userId, permissionCode, organizationId = null) {
   const systemGrant = db.prepare(`
     SELECT 1
     FROM user_system_roles usr
+    JOIN users u ON u.id = usr.user_id AND u.status = 'active'
     JOIN role_permissions rp ON rp.role_id = usr.role_id
     JOIN permissions p ON p.id = rp.permission_id
     WHERE usr.user_id = ? AND p.code = ?
@@ -198,6 +207,7 @@ function hasPermission(db, userId, permissionCode, organizationId = null) {
   return Boolean(db.prepare(`
     SELECT 1
     FROM organization_memberships m
+    JOIN users u ON u.id = m.user_id AND u.status = 'active'
     JOIN roles r ON r.id = m.role_id
     JOIN role_permissions rp ON rp.role_id = r.id
     JOIN permissions p ON p.id = rp.permission_id
@@ -258,7 +268,7 @@ function createUserIdentity(db, { actorId, organizationId, email, displayName })
 }
 
 function listOrganizationsForUser(db, userId) {
-  if (!userId) return [];
+  if (!userId || !db.prepare("SELECT 1 FROM users WHERE id = ? AND status = 'active'").get(userId)) return [];
   if (hasPermission(db, userId, "platform.organizations.read_all")) {
     return db.prepare("SELECT id, name, slug, status, created_at FROM organizations ORDER BY name COLLATE NOCASE").all();
   }
