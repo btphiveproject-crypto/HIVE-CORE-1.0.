@@ -13,7 +13,7 @@
     "start": "electron .",
     "dev": "electron .",
     "postinstall": "electron-builder install-app-deps",
-    "check": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/database.cjs && node --check src/renderer.js",
+    "check": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check electron/database.cjs && node --check electron/auth.cjs && node --check src/renderer.js && node --check tests/auth.test.cjs",
     "test": "electron-mocha tests/*.test.cjs",
     "dist": "npm run check && npm test && electron-builder --win",
     "dist:dir": "npm run check && npm test && electron-builder --dir"
