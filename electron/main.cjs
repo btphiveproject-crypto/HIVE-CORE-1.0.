@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("node:path");
-const { openDatabase, getDashboardSnapshot, hasPermission, createOrganization, createUserIdentity, listOrganizationsForUser, listOrganizationMembers } = require("./database.cjs");
+const { openDatabase,getDashboardSnapshot,createOrganization,createUserIdentity,listOrganizationsForUser,listOrganizationMembers,listAllOrganizations,updateOrganization,listOrganizationRoles,updateMembership,updateUserStatus,listApplicationCatalog,setOrganizationApplication } = require("./database.cjs");
 const auth = require("./auth.cjs");
 
 const isDevelopment = !app.isPackaged;
@@ -130,6 +130,13 @@ ipcMain.handle("hive:invite-organization-member", (event, payload) => {
   }
 });
 
+ipcMain.handle("hive:admin:list-organizations",(event)=>{const u=requireSession(event);return listAllOrganizations(database,u.id);});
+ipcMain.handle("hive:admin:update-organization",(event,p)=>{const u=requireSession(event);try{return {ok:true,organization:updateOrganization(database,{...p,actorId:u.id})};}catch(e){return {ok:false,code:e.code||"UPDATE_FAILED",message:e.message};}});
+ipcMain.handle("hive:admin:list-roles",(event,id)=>{const u=requireSession(event);return listOrganizationRoles(database,u.id,id);});
+ipcMain.handle("hive:admin:update-member",(event,p)=>{const u=requireSession(event);try{return {ok:true,member:updateMembership(database,{...p,actorId:u.id})};}catch(e){return {ok:false,code:e.code||"MEMBER_UPDATE_FAILED",message:e.message};}});
+ipcMain.handle("hive:admin:update-user-status",(event,p)=>{const u=requireSession(event);try{return {ok:true,user:updateUserStatus(database,{...p,actorId:u.id})};}catch(e){return {ok:false,code:e.code||"USER_UPDATE_FAILED",message:e.message};}});
+ipcMain.handle("hive:admin:list-applications",(event,id)=>{const u=requireSession(event);return listApplicationCatalog(database,u.id,id);});
+ipcMain.handle("hive:admin:set-application",(event,p)=>{const u=requireSession(event);try{return {ok:true,assignment:setOrganizationApplication(database,{...p,actorId:u.id})};}catch(e){return {ok:false,code:e.code||"APP_ASSIGNMENT_FAILED",message:e.message};}});
 app.whenReady().then(() => {
   databasePath = path.join(app.getPath("userData"), "data", "hive-core.sqlite");
   database = openDatabase(databasePath);
