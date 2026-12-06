@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const {
   openDatabase, getDashboardSnapshot, MODULES, hasPermission,
-  createOrganization, createUserIdentity, listOrganizationsForUser, listOrganizationMembers
+  createOrganization, createUserIdentity, listOrganizationsForUser, listOrganizationMembers, listAllOrganizations, updateOrganization, listOrganizationRoles, updateMembership, listApplicationCatalog, setOrganizationApplication
 } = require("../electron/database.cjs");
 
 describe("HIVE CORE data engine and organization RBAC", function () {
@@ -116,6 +116,25 @@ describe("HIVE CORE data engine and organization RBAC", function () {
       () => listOrganizationMembers(db, member.id, orgB.id),
       (error) => error.code === "PERMISSION_DENIED"
     );
+  });
+
+  it("updates organization profile, membership roles and app assignments with permission checks", function () {
+    const ownerId=seedPlatformOwner();
+    const org=createOrganization(db,{actorId:ownerId,name:"Hive Test",slug:"hive-test"});
+    const invite=createUserIdentity(db,{actorId:ownerId,organizationId:org.id,email:"member2@example.test",displayName:"Member Two"});
+    const roles=listOrganizationRoles(db,ownerId,org.id);
+    assert.ok(roles.some(r=>r.code==="manager"));
+    const changed=updateMembership(db,{actorId:ownerId,organizationId:org.id,userId:invite.id,roleCode:"manager",status:"active"});
+    assert.equal(changed.roleCode,"manager");
+    assert.equal(changed.membershipStatus,"active");
+    const updated=updateOrganization(db,{actorId:ownerId,organizationId:org.id,name:"Hive Updated",slug:"hive-updated",status:"active"});
+    assert.equal(updated.name,"Hive Updated");
+    const catalog=listApplicationCatalog(db,ownerId,org.id);
+    assert.ok(catalog.length>=1);
+    const assignment=setOrganizationApplication(db,{actorId:ownerId,organizationId:org.id,appCode:catalog[0].code,enabled:true});
+    assert.equal(assignment.assigned,true);
+    assert.equal(listApplicationCatalog(db,ownerId,org.id).find(a=>a.code===catalog[0].code).assigned,1);
+    assert.equal(listAllOrganizations(db,ownerId).length,1);
   });
 
   it("keeps migrations and catalogue idempotent after reopening", function () {
