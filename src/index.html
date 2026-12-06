@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080D16">
+  <title>THE HIVE CORE</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./renderer.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark"><span>H</span><i></i></div><div class="brand-copy"><strong>THE HIVE</strong><small>CORE PLATFORM</small></div></div>
+      <div class="workspace-switch"><div class="workspace-icon">TH</div><div class="workspace-copy"><strong>Espace principal</strong><small>Environnement local</small></div><span class="chevron">⌄</span></div>
+      <div class="nav-label">PLATEFORME</div>
+      <nav class="main-nav" aria-label="Navigation principale">
+        <button class="nav-item active" data-page="dashboard"><span class="nav-icon">◫</span>Vue d'ensemble</button>
+        <button class="nav-item" data-page="organizations"><span class="nav-icon">▦</span>Organisations</button>
+        <button class="nav-item" data-page="users"><span class="nav-icon">♙</span>Utilisateurs & accès</button>
+        <button class="nav-item" data-page="applications"><span class="nav-icon">▤</span>Applications</button>
+      </nav>
+      <div class="nav-label">SYSTÈME</div>
+      <nav class="main-nav" aria-label="Navigation système">
+        <button class="nav-item" data-page="security"><span class="nav-icon">⬡</span>Sécurité & audit</button>
+        <button class="nav-item" data-page="backup"><span class="nav-icon">◷</span>Sauvegardes</button>
+        <button class="nav-item" data-page="ai"><span class="nav-icon">✳</span>HIVE AI <span class="soon">Bientôt</span></button>
+        <button class="nav-item" data-page="settings"><span class="nav-icon">⚙</span>Paramètres</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection-card"><span class="pulse"></span><div><strong>Mode local</strong><small>Prêt à fonctionner hors ligne</small></div></div>
+        <div class="profile"><div class="avatar">SA</div><div class="profile-copy"><strong>Session locale</strong><small>Administrateur à configurer</small></div><span class="more">···</span></div>
+        <div class="sidebar-version">HIVE CORE <span id="app-version">v1.0.0</span></div>
+      </div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar"><div class="breadcrumbs"><span>THE HIVE</span><b>/</b><strong id="breadcrumb-current">Vue d'ensemble</strong></div><div class="topbar-actions"><div class="environment"><span></span> LOCAL</div><button class="icon-button" title="Notifications" aria-label="Notifications">♧<i></i></button><div class="top-avatar">SA</div></div></header>
+      <section class="page-wrap">
+        <div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> PLATEFORME CENTRALE</div><h1 id="page-title">Vue d'ensemble<span>.</span></h1><p id="page-description">Le centre de contrôle de votre écosystème professionnel.</p></div><div class="date-chip"><span class="calendar-icon">▦</span><span id="current-date">Environnement local</span></div></div>
+        <div class="hero-panel">
+          <div class="hero-content"><div class="hero-tag"><span></span> HIVE CORE 1.0 · INITIALISATION</div><h2>Tout votre écosystème.<br><em>Un seul centre de contrôle.</em></h2><p>La fondation commune pour piloter vos organisations, vos applications et vos opérations, dans un environnement maîtrisé.</p><div class="hero-actions"><button class="primary-button" data-action="explore">Explorer la plateforme <span>↗</span></button><button class="text-button" data-action="roadmap">Consulter la feuille de route <span>→</span></button></div></div>
+          <div class="hero-art" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="core-glow"></div><div class="core-cube"><span>H</span></div><div class="orbit-dot dot-one"></div><div class="orbit-dot dot-two"></div><div class="orbit-dot dot-three"></div><div class="art-caption">ONE CORE <span>·</span> MANY POSSIBILITIES</div></div><div class="hero-index">01 <span>/</span> 06</div>
+        </div>
+        <div class="section-heading"><div><div class="eyebrow">ÉTAT DE LA PLATEFORME</div><h3>Indicateurs principaux</h3></div><span class="live-label"><i></i> ENVIRONNEMENT INITIAL</span></div>
+        <div class="metrics-grid">
+          <article class="metric-card"><div class="metric-top"><span>Organisations</span><span class="metric-icon">▦</span></div><div class="metric-value">—</div><div class="metric-foot">Module à initialiser</div></article>
+          <article class="metric-card"><div class="metric-top"><span>Utilisateurs</span><span class="metric-icon">♙</span></div><div class="metric-value">—</div><div class="metric-foot">Authentification à configurer</div></article>
+          <article class="metric-card"><div class="metric-top"><span>Applications</span><span class="metric-icon">▤</span></div><div class="metric-value">00</div><div class="metric-foot">Aucune application installée</div></article>
+          <article class="metric-card"><div class="metric-top"><span>État du système</span><span class="metric-icon status-icon">●</span></div><div class="metric-value status-value">Initialisation</div><div class="metric-foot">Socle desktop opérationnel</div></article>
+        </div>
+        <div class="lower-grid">
+          <section class="panel modules-panel"><div class="panel-heading"><div><div class="eyebrow">ÉCOSYSTÈME THE HIVE</div><h3>Vos applications</h3></div><button class="subtle-button" data-page-link="applications">Voir le catalogue <span>→</span></button></div>
+            <div class="module-grid">
+              <div class="module-card"><div class="module-symbol symbol-erp">▦</div><div><strong>HIVE ERP</strong><small>Gestion intégrée</small></div><span class="module-state">À venir</span></div>
+              <div class="module-card"><div class="module-symbol symbol-rh">♙</div><div><strong>HIVE RH</strong><small>Ressources humaines</small></div><span class="module-state">À venir</span></div>
+              <div class="module-card"><div class="module-symbol symbol-btp">⌂</div><div><strong>HIVE BTP</strong><small>Construction & chantiers</small></div><span class="module-state">À venir</span></div>
+              <div class="module-card"><div class="module-symbol symbol-cad">⌗</div><div><strong>HIVE CAD</strong><small>Architecture & conception</small></div><span class="module-state">À venir</span></div>
+              <div class="module-card"><div class="module-symbol symbol-crm">◎</div><div><strong>HIVE CRM</strong><small>Clients & ventes</small></div><span class="module-state">À venir</span></div>
+              <div class="module-card"><div class="module-symbol symbol-ai">✳</div><div><strong>HIVE AI</strong><small>Intelligence centrale</small></div><span class="module-state">À venir</span></div>
+            </div>
+          </section>
+          <section class="panel activity-panel"><div class="panel-heading"><div><div class="eyebrow">SUIVI TECHNIQUE</div><h3>État des services</h3></div><span class="service-indicator">LOCAL</span></div>
+            <div class="service-row"><div class="service-symbol">◈</div><div class="service-copy"><strong>Application desktop</strong><small>Electron · fenêtre locale</small></div><span class="service-status operational">Actif</span></div>
+            <div class="service-row"><div class="service-symbol">▤</div><div class="service-copy"><strong>Base de données</strong><small>SQLite · prochain lot</small></div><span class="service-status pending">En attente</span></div>
+            <div class="service-row"><div class="service-symbol">⌘</div><div class="service-copy"><strong>API locale</strong><small>Services CORE · prochain lot</small></div><span class="service-status pending">En attente</span></div>
+            <div class="service-row"><div class="service-symbol">✳</div><div class="service-copy"><strong>Moteur HIVE AI</strong><small>Orchestrateur · prochain lot</small></div><span class="service-status pending">En attente</span></div>
+            <div class="activity-note"><span>i</span><p>Cette version est le socle desktop initial. Les modules métier seront activés progressivement après implémentation et tests.</p></div>
+          </section>
+        </div>
+        <footer class="page-footer"><span>© 2026 THE HIVE — Professional SaaS Ecosystem</span><span>LOCAL-FIRST <b>·</b> SECURE BY DESIGN <b>·</b> MODULAR</span></footer>
+      </section>
+    </main>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
