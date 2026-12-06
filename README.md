@@ -43,6 +43,8 @@ Le socle desktop, le moteur SQLite, le modèle multi-organisation/RBAC et l'auth
 
 ## Documentation
 
+- [Administration des organisations — interface et permissions](docs/09-administration-organisations-ui.md)
+
 - [Administration des organisations](docs/08-administration-organisations.md)
 
 - [Cahier des charges directeur](docs/01-cahier-des-charges.md)
