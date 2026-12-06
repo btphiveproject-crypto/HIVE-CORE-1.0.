@@ -2,7 +2,7 @@
 
 ## Objectif du lot
 
-Mettre en place un stockage local persistant et alimenter les indicateurs de la page d'accueil depuis SQLite. Ce lot ne met pas encore en place l'authentification, les comptes, les organisations ou les permissions.
+Mettre en place un stockage local persistant, le modèle multi-organisation et le contrôle d'accès RBAC, puis alimenter les indicateurs de la page d'accueil depuis SQLite. L'authentification et les sessions restent à développer.
 
 ## Stockage
 
@@ -20,6 +20,12 @@ Mettre en place un stockage local persistant et alimenter les indicateurs de la 
 | `app_registry` | Catalogue des applications HIVE et état d'installation |
 | `audit_events` | Structure initiale des événements d'audit |
 | `app_settings` | Paramètres techniques JSON |
+| `organizations` | Organisations et états |
+| `users` | Identités de comptes, sans secret d'authentification à ce stade |
+| `roles` / `permissions` | Rôles système et organisation, catalogue des droits |
+| `role_permissions` | Association des rôles et permissions |
+| `user_system_roles` | Rôles globaux de plateforme |
+| `organization_memberships` | Appartenance et rôle d'un utilisateur par organisation |
 
 Le catalogue est initialisé avec HIVE ERP, HIVE RH, HIVE BTP, HIVE CAD, HIVE CRM et HIVE AI. Ces entrées sont au statut `planned` et ne signifient pas que les applications sont installées.
 
@@ -33,7 +39,7 @@ Le renderer n'accède jamais directement au fichier SQLite et ne reçoit aucune 
 
 ## Tableau de bord
 
-Les indicateurs Applications et État du système, ainsi que la ligne de service SQLite, sont alimentés par une requête agrégée sur la base. Les compteurs Organisations et Utilisateurs restent volontairement non renseignés : ces domaines relèvent des lots identité et multi-organisation.
+Les indicateurs Applications et État du système, ainsi que la ligne de service SQLite, sont alimentés par une requête agrégée sur la base. Les compteurs Organisations et Utilisateurs sont maintenant alimentés par les tables locales. Ils comptent les organisations et identités actives.
 
 ## Installation et tests
 
@@ -50,8 +56,9 @@ Le script de tests utilise Electron-Mocha afin d'exécuter `better-sqlite3` avec
 
 ## Limites connues
 
-- Pas encore d'authentification ni de gestion des utilisateurs.
-- Pas encore d'organisations ni de cloisonnement multi-tenant.
+- Pas encore d'authentification, de mots de passe, de sessions ou de récupération de compte.
+- Les opérations d'administration ne sont pas encore exposées à l'interface avant la mise en place d'une session authentifiée.
+- Le cloisonnement multi-tenant est défini dans les services d'accès et doit être appliqué à chaque nouveau service métier.
 - Pas encore de sauvegarde/restauration applicative.
 - Pas encore de synchronisation cloud ou réseau.
 - Les tests doivent encore être exécutés sur un poste Windows cible après installation des dépendances.
