@@ -85,6 +85,22 @@ describe("HIVE CORE data engine and organization RBAC", function () {
     assert.deepEqual(visible.map((org) => org.slug), ["societe-a"]);
   });
 
+
+  it("rejects suspended identities and role-scope mismatches", function () {
+    const ownerId = seedPlatformOwner();
+    const org = createOrganization(db, { actorId: ownerId, name: "Hive Gabon", slug: "hive-gabon" });
+    db.prepare("UPDATE users SET status = 'suspended' WHERE id = ?").run(ownerId);
+    assert.equal(hasPermission(db, ownerId, "organization.members.manage", org.id), false);
+    assert.deepEqual(listOrganizationsForUser(db, ownerId), []);
+    const systemRole = db.prepare("SELECT id FROM roles WHERE code = 'platform_owner'").get();
+    const anotherUser = "another-user";
+    db.prepare("INSERT INTO users (id, email, display_name, status) VALUES (?, ?, ?, 'active')")
+      .run(anotherUser, "another@example.test", "Another User");
+    assert.throws(() => {
+      db.prepare("INSERT INTO organization_memberships (id, organization_id, user_id, role_id) VALUES (?, ?, ?, ?)")
+        .run("invalid-membership", org.id, anotherUser, systemRole.id);
+    });
+  });
   it("keeps migrations and catalogue idempotent after reopening", function () {
     db.close();
     db = openDatabase(file);
