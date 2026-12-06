@@ -65,17 +65,25 @@ ipcMain.handle("hive:get-auth-state", (event) => {
 
 ipcMain.handle("hive:setup-owner", (event, payload) => {
   assertTrustedFrame(event);
-  const user = auth.createInitialOwner(database, payload || {});
-  const session = auth.login(database, { email: payload.email, password: payload.password });
-  sessionTokens.set(event.sender.id, session.token);
-  return { user, expiresAt: session.expiresAt };
+  try {
+    const user = auth.createInitialOwner(database, payload || {});
+    const session = auth.login(database, { email: payload.email, password: payload.password });
+    sessionTokens.set(event.sender.id, session.token);
+    return { ok: true, user, expiresAt: session.expiresAt };
+  } catch (error) {
+    return { ok: false, code: error.code || "SETUP_FAILED", message: error.message };
+  }
 });
 
 ipcMain.handle("hive:login", (event, payload) => {
   assertTrustedFrame(event);
-  const session = auth.login(database, payload || {});
-  sessionTokens.set(event.sender.id, session.token);
-  return { user: session.user, expiresAt: session.expiresAt };
+  try {
+    const session = auth.login(database, payload || {});
+    sessionTokens.set(event.sender.id, session.token);
+    return { ok: true, user: session.user, expiresAt: session.expiresAt };
+  } catch (error) {
+    return { ok: false, code: error.code || "LOGIN_FAILED", message: error.message };
+  }
 });
 
 ipcMain.handle("hive:logout", (event) => {
