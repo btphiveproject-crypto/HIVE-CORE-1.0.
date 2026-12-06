@@ -39,9 +39,11 @@ installers/        Packaging et installation
 
 ## Démarrage
 
-Le socle desktop, le moteur SQLite, le modèle multi-organisation/RBAC et l'authentification locale sont implémentés. Les tests et la validation sur Windows restent à exécuter.
+Le socle desktop, le moteur SQLite, le modèle multi-organisation/RBAC et l'authentification locale et services IPC d'administration des organisations sont implémentés. Les tests et la validation sur Windows restent à exécuter.
 
 ## Documentation
+
+- [Administration des organisations](docs/08-administration-organisations.md)
 
 - [Cahier des charges directeur](docs/01-cahier-des-charges.md)
 - [Architecture technique](docs/02-architecture-technique.md)
