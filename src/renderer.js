@@ -1,7 +1,7 @@
 const pageContent = {
   dashboard: ["Vue d'ensemble", "Le centre de contrôle de votre écosystème professionnel."],
-  organizations: ["Organisations", "La gestion multi-entreprise sera intégrée dans le prochain lot."],
-  users: ["Utilisateurs & accès", "L'identité, les comptes et les permissions seront configurés dans le prochain lot."],
+  organizations: ["Organisations", "Le schéma multi-organisation et les rôles sont en place. Les écrans de gestion seront reliés après l’authentification."],
+  users: ["Utilisateurs & accès", "Les identités et appartenances sont structurées. La connexion et l’administration des comptes restent à activer."],
   applications: ["Applications", "Le catalogue modulaire THE HIVE sera activé progressivement."],
   security: ["Sécurité & audit", "Les journaux d'audit et les contrôles de sécurité seront ajoutés au socle CORE."],
   backup: ["Sauvegardes", "La sauvegarde locale et la restauration vérifiée seront développées dans un prochain lot."],
