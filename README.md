@@ -39,7 +39,7 @@ installers/        Packaging et installation
 
 ## Démarrage
 
-Le socle desktop est en place. Le moteur SQLite local et la première alimentation du tableau de bord sont en cours d'intégration et de validation.
+Le socle desktop, le moteur SQLite, le modèle multi-organisation/RBAC et l'authentification locale sont implémentés. Les tests et la validation sur Windows restent à exécuter.
 
 ## Documentation
 
@@ -50,7 +50,7 @@ Le socle desktop est en place. Le moteur SQLite local et la première alimentati
 
 ## Statut
 
-**Phase 1 — Socle desktop + data engine initial.** Le démarrage Electron, le stockage SQLite local, le catalogue de modules et les indicateurs du tableau de bord sont implémentés. La validation sur un poste Windows reste à effectuer.
+**Phase 1 — Socle desktop, data engine, organisations/RBAC et authentification locale.** La première configuration propriétaire, la connexion, la déconnexion, les sessions locales et le tableau de bord protégé sont intégrés. Les tests et la validation sur un poste Windows restent à effectuer.
 
 
 ## Lancer la première version desktop
@@ -79,7 +79,7 @@ Voir [le guide de démarrage développeur](docs/05-demarrage-developpeur.md).
 - Navigation de démonstration et tableau de bord initial.
 - Packaging Windows NSIS préparé.
 
-Cette version constitue le socle d'interface et de lancement. Le modèle des organisations, des identités et des permissions RBAC est maintenant présent dans SQLite. L'authentification, les sessions, les écrans d'administration, l'API métier, les licences, les sauvegardes et HIVE AI restent à développer et à tester.
+Cette version constitue le socle d'interface et de lancement. Le modèle des organisations, des identités, des permissions RBAC et l'authentification locale sont présents. Les écrans d'administration, l'API métier, les licences, les sauvegardes et HIVE AI restent à développer.
 
 
 ## Moteur de données
