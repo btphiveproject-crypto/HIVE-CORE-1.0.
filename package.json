@@ -1,0 +1,26 @@
+{
+  "name": "the-hive-core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "THE HIVE - Professional SaaS ecosystem core platform",
+  "author": "THE HIVE",
+  "license": "UNLICENSED",
+  "main": "electron/main.cjs",
+  "engines": {"node": ">=22.12.0"},
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "check": "node --check electron/main.cjs && node --check electron/preload.cjs && node --check src/renderer.js",
+    "dist": "npm run check && electron-builder --win",
+    "dist:dir": "npm run check && electron-builder --dir"
+  },
+  "devDependencies": {"electron": "^45.6.1", "electron-builder": "^26.0.12"},
+  "build": {
+    "appId": "com.thehive.core",
+    "productName": "THE HIVE CORE",
+    "directories": {"output": "release"},
+    "files": ["electron/**/*", "src/**/*", "package.json"],
+    "win": {"target": [{"target": "nsis", "arch": ["x64"]}], "artifactName": "THE-HIVE-CORE-${version}-Setup.${ext}"},
+    "nsis": {"oneClick": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "createStartMenuShortcut": true}
+  }
+}
