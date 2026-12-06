@@ -166,6 +166,28 @@ function openDatabase(databasePath) {
         WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'system'
         BEGIN SELECT RAISE(ABORT, 'A system assignment requires a system role'); END;
       `
+    },
+    {
+      version: 3,
+      name: "rbac_role_scope_guards",
+      sql: `
+        CREATE TRIGGER IF NOT EXISTS validate_org_membership_role
+        BEFORE INSERT ON organization_memberships
+        WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'organization'
+        BEGIN SELECT RAISE(ABORT, 'An organization membership requires an organization role'); END;
+        CREATE TRIGGER IF NOT EXISTS validate_system_role_scope
+        BEFORE INSERT ON user_system_roles
+        WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'system'
+        BEGIN SELECT RAISE(ABORT, 'A system assignment requires a system role'); END;
+        CREATE TRIGGER IF NOT EXISTS validate_org_membership_role_update
+        BEFORE UPDATE OF role_id ON organization_memberships
+        WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'organization'
+        BEGIN SELECT RAISE(ABORT, 'An organization membership requires an organization role'); END;
+        CREATE TRIGGER IF NOT EXISTS validate_system_role_scope_update
+        BEFORE UPDATE OF role_id ON user_system_roles
+        WHEN (SELECT scope FROM roles WHERE id = NEW.role_id) != 'system'
+        BEGIN SELECT RAISE(ABORT, 'A system assignment requires a system role'); END;
+      `
     }
   ];
 
