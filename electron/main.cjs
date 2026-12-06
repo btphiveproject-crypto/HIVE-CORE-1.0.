@@ -1,7 +1,10 @@
 const { app, BrowserWindow, ipcMain, shell } = require("electron");
 const path = require("node:path");
+const { openDatabase, getDashboardSnapshot } = require("./database.cjs");
 
 const isDevelopment = !app.isPackaged;
+let database;
+let databasePath;
 
 function createWindow() {
   const mainWindow = new BrowserWindow({
@@ -28,8 +31,7 @@ function createWindow() {
     return { action: "deny" };
   });
   mainWindow.webContents.on("will-navigate", (event, url) => {
-    const localFile = `file://${path.join(__dirname, "../src/index.html")}`;
-    if (url !== localFile) event.preventDefault();
+    if (!url.startsWith("file://")) event.preventDefault();
   });
   mainWindow.loadFile(path.join(__dirname, "../src/index.html"));
 
@@ -45,11 +47,28 @@ ipcMain.handle("hive:get-app-info", () => ({
   environment: app.isPackaged ? "production" : "development"
 }));
 
+ipcMain.handle("hive:get-dashboard-data", () => {
+  if (!database) throw new Error("La base de données locale n'est pas initialisée.");
+  return getDashboardSnapshot(database, databasePath);
+});
+
 app.whenReady().then(() => {
+  databasePath = path.join(app.getPath("userData"), "data", "hive-core.sqlite");
+  database = openDatabase(databasePath);
   createWindow();
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+}).catch((error) => {
+  console.error("[HIVE CORE] Initialisation impossible :", error);
+  app.quit();
+});
+
+app.on("before-quit", () => {
+  if (database) {
+    database.close();
+    database = null;
+  }
 });
 
 app.on("window-all-closed", () => {
