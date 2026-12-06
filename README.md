@@ -45,6 +45,10 @@ Le socle desktop, le moteur SQLite, le modèle multi-organisation/RBAC et l'auth
 
 Le registre de licences signées Ed25519 est intégré. Consultez [la documentation HIVE LICENSING](docs/10-hive-licensing.md) avant de générer vos clés. La clé privée ne doit jamais être déposée sur GitHub.
 
+## Licences commerciales
+
+Le moteur de licences signées Ed25519 et les outils locaux de génération/signature sont intégrés au socle. Consultez [la documentation HIVE LICENSING](docs/10-hive-licensing.md). La clé privée doit rester hors Git et ne jamais être intégrée à l'application.
+
 ## Documentation
 
 - [Administration des organisations — interface et permissions](docs/09-administration-organisations-ui.md)
