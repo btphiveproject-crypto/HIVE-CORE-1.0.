@@ -2,9 +2,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { openDatabase, getDashboardSnapshot, MODULES } = require("../electron/database.cjs");
+const {
+  openDatabase, getDashboardSnapshot, MODULES, hasPermission,
+  createOrganization, createUserIdentity, listOrganizationsForUser
+} = require("../electron/database.cjs");
 
-describe("HIVE CORE SQLite data engine", function () {
+describe("HIVE CORE data engine and organization RBAC", function () {
   let folder;
   let file;
   let db;
@@ -12,6 +15,7 @@ describe("HIVE CORE SQLite data engine", function () {
   beforeEach(function () {
     folder = fs.mkdtempSync(path.join(os.tmpdir(), "hive-core-"));
     file = path.join(folder, "hive-core.sqlite");
+    db = openDatabase(file);
   });
 
   afterEach(function () {
@@ -19,21 +23,72 @@ describe("HIVE CORE SQLite data engine", function () {
     fs.rmSync(folder, { recursive: true, force: true });
   });
 
-  it("initialises SQLite, applies migration v1 and seeds the module catalogue", function () {
-    db = openDatabase(file);
+  function seedPlatformOwner() {
+    const userId = "test-platform-owner";
+    db.prepare("INSERT INTO users (id, email, display_name, status) VALUES (?, ?, ?, 'active')")
+      .run(userId, "owner@example.test", "Platform Owner");
+    const role = db.prepare("SELECT id FROM roles WHERE code = 'platform_owner'").get();
+    db.prepare("INSERT INTO user_system_roles (user_id, role_id) VALUES (?, ?)")
+      .run(userId, role.id);
+    return userId;
+  }
+
+  it("applies schema v2 and seeds standard roles and permissions", function () {
     const snapshot = getDashboardSnapshot(db, file);
-    assert.equal(snapshot.database.status, "operational");
-    assert.equal(snapshot.database.schemaVersion, 1);
-    assert.equal(snapshot.modules.total, MODULES.length);
-    assert.equal(snapshot.modules.planned, MODULES.length);
-    assert.equal(snapshot.modules.installed, 0);
+    assert.equal(snapshot.database.schemaVersion, 2);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM roles").get().n, 6);
+    assert.ok(db.prepare("SELECT COUNT(*) AS n FROM permissions").get().n >= 8);
+    assert.equal(snapshot.organizations, 0);
+    assert.equal(snapshot.users, 0);
+  });
+
+  it("creates an organization and grants its creator the owner role", function () {
+    const ownerId = seedPlatformOwner();
+    const org = createOrganization(db, { actorId: ownerId, name: "Hive Gabon", slug: "hive-gabon" });
+    assert.equal(org.name, "Hive Gabon");
+    assert.equal(hasPermission(db, ownerId, "organization.members.manage", org.id), true);
+    assert.equal(listOrganizationsForUser(db, ownerId).length, 1);
+  });
+
+  it("blocks organization creation without platform permission", function () {
+    db.prepare("INSERT INTO users (id, email, display_name) VALUES (?, ?, ?)")
+      .run("regular-user", "member@example.test", "Regular User");
+    assert.throws(
+      () => createOrganization(db, { actorId: "regular-user", name: "Intrusion", slug: "intrusion" }),
+      (error) => error.code === "PERMISSION_DENIED"
+    );
+  });
+
+  it("creates pending member identities only for an authorized organization manager", function () {
+    const ownerId = seedPlatformOwner();
+    const org = createOrganization(db, { actorId: ownerId, name: "Hive Gabon", slug: "hive-gabon" });
+    const invited = createUserIdentity(db, {
+      actorId: ownerId, organizationId: org.id,
+      email: "COLLABORATEUR@EXAMPLE.TEST", displayName: "Collaborateur"
+    });
+    assert.equal(invited.email, "collaborateur@example.test");
+    assert.equal(invited.status, "pending");
+    assert.equal(hasPermission(db, invited.id, "organization.members.manage", org.id), false);
+  });
+
+  it("does not expose organizations from another tenant to an ordinary member", function () {
+    const ownerId = seedPlatformOwner();
+    const orgA = createOrganization(db, { actorId: ownerId, name: "Société A", slug: "societe-a" });
+    createOrganization(db, { actorId: ownerId, name: "Société B", slug: "societe-b" });
+    const member = createUserIdentity(db, {
+      actorId: ownerId, organizationId: orgA.id,
+      email: "membre@example.test", displayName: "Membre A"
+    });
+    db.prepare("UPDATE organization_memberships SET status = 'active' WHERE user_id = ?").run(member.id);
+    db.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(member.id);
+    const visible = listOrganizationsForUser(db, member.id);
+    assert.deepEqual(visible.map((org) => org.slug), ["societe-a"]);
   });
 
   it("keeps migrations and catalogue idempotent after reopening", function () {
-    db = openDatabase(file);
     db.close();
     db = openDatabase(file);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM schema_migrations").get().count, 1);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM schema_migrations").get().count, 2);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM app_registry").get().count, MODULES.length);
   });
 });
