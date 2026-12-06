@@ -34,6 +34,14 @@ function formatBytes(bytes) {
 }
 function applyDashboardData(data) {
   const metricCards = document.querySelectorAll(".metric-card");
+  if (metricCards[0]) {
+    metricCards[0].querySelector(".metric-value").textContent = String(data.organizations).padStart(2, "0");
+    metricCards[0].querySelector(".metric-foot").textContent = "Organisation(s) active(s)";
+  }
+  if (metricCards[1]) {
+    metricCards[1].querySelector(".metric-value").textContent = String(data.users).padStart(2, "0");
+    metricCards[1].querySelector(".metric-foot").textContent = "Compte(s) actif(s) · connexion à venir";
+  }
   if (metricCards[2]) {
     metricCards[2].querySelector(".metric-value").textContent = String(data.modules.installed).padStart(2, "0");
     metricCards[2].querySelector(".metric-foot").textContent =
