@@ -337,7 +337,27 @@ function getDashboardSnapshot(db, databasePath) {
   };
 }
 
+
+function listOrganizationMembers(db, actorId, organizationId) {
+  if (!actorId || !organizationId || !hasPermission(db, actorId, "organization.read", organizationId)) {
+    const error = new Error("Permission refusée : organization.read.");
+    error.code = "PERMISSION_DENIED";
+    throw error;
+  }
+  return db.prepare(`
+    SELECT u.id, u.email, u.display_name AS displayName, u.status AS userStatus,
+           m.status AS membershipStatus, r.code AS roleCode, r.name AS roleName,
+           m.created_at AS joinedAt
+    FROM organization_memberships m
+    JOIN users u ON u.id = m.user_id
+    JOIN roles r ON r.id = m.role_id
+    WHERE m.organization_id = ?
+    ORDER BY u.display_name COLLATE NOCASE
+  `).all(organizationId);
+}
+
 module.exports = {
   openDatabase, getDashboardSnapshot, hasPermission, createOrganization,
-  createUserIdentity, listOrganizationsForUser, MODULES, PERMISSIONS, ROLE_DEFINITIONS
+  createUserIdentity, listOrganizationsForUser, listOrganizationMembers,
+  MODULES, PERMISSIONS, ROLE_DEFINITIONS
 };
