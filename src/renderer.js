@@ -22,9 +22,52 @@ function navigate(page) {
   if (!content) return;
   document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.page === page));
   document.getElementById("breadcrumb-current").textContent = content[0];
-  document.getElementById("page-title").innerHTML = `${content[0]}<span>.</span>`;
+  document.getElementById("page-title").textContent = content[0] + ".";
   document.getElementById("page-description").textContent = content[1];
-  if (page !== "dashboard") showToast("Module prévu dans la feuille de route HIVE CORE 1.0.");
+  if (page !== "dashboard") showToast("Ce module sera activé dans un prochain lot HIVE CORE.");
+}
+function formatBytes(bytes) {
+  if (!bytes) return "0 octet";
+  const units = ["o", "Ko", "Mo", "Go"];
+  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return (bytes / (1024 ** index)).toFixed(index ? 1 : 0) + " " + units[index];
+}
+function applyDashboardData(data) {
+  const metricCards = document.querySelectorAll(".metric-card");
+  if (metricCards[2]) {
+    metricCards[2].querySelector(".metric-value").textContent = String(data.modules.installed).padStart(2, "0");
+    metricCards[2].querySelector(".metric-foot").textContent =
+      data.modules.planned + " module(s) au catalogue · " + data.modules.installed + " installé(s)";
+  }
+  if (metricCards[3]) {
+    metricCards[3].querySelector(".metric-value").textContent = "Opérationnel";
+    metricCards[3].querySelector(".metric-foot").textContent = "SQLite · schéma v" + data.database.schemaVersion;
+  }
+  const serviceRows = document.querySelectorAll(".service-row");
+  if (serviceRows[1]) {
+    serviceRows[1].querySelector(".service-copy small").textContent =
+      data.database.engine + " · " + formatBytes(data.database.sizeBytes);
+    const status = serviceRows[1].querySelector(".service-status");
+    status.textContent = "Actif";
+    status.className = "service-status operational";
+  }
+  const moduleCards = document.querySelectorAll(".module-card");
+  moduleCards.forEach((card) => {
+    const state = card.querySelector(".module-state");
+    if (state) state.textContent = "Catalogue";
+  });
+  const live = document.querySelector(".live-label");
+  if (live) live.innerHTML = "<i></i> DONNÉES LOCALES";
+}
+async function loadDashboard() {
+  if (!window.hiveDesktop?.getDashboardData) return;
+  try {
+    const data = await window.hiveDesktop.getDashboardData();
+    applyDashboardData(data);
+  } catch (error) {
+    console.error("[HIVE CORE] Dashboard :", error);
+    showToast("Impossible de lire les données locales. Consultez les journaux techniques.");
+  }
 }
 document.querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.page)));
 document.querySelectorAll("[data-page-link]").forEach((button) => button.addEventListener("click", () => navigate(button.dataset.pageLink)));
@@ -37,8 +80,7 @@ document.getElementById("current-date").textContent = new Intl.DateTimeFormat("f
 }).format(new Date());
 if (window.hiveDesktop?.getAppInfo) {
   window.hiveDesktop.getAppInfo().then((info) => {
-    document.getElementById("app-version").textContent = `v${info.version}`;
-  }).catch(() => {
-    document.getElementById("app-version").textContent = "v1.0.0";
-  });
+    document.getElementById("app-version").textContent = "v" + info.version;
+  }).catch(() => {});
 }
+loadDashboard();
