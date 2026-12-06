@@ -35,7 +35,7 @@ describe("HIVE CORE data engine and organization RBAC", function () {
 
   it("applies schema v2 and seeds standard roles and permissions", function () {
     const snapshot = getDashboardSnapshot(db, file);
-    assert.equal(snapshot.database.schemaVersion, 3);
+    assert.equal(snapshot.database.schemaVersion, 5);
     assert.equal(db.prepare("SELECT COUNT(*) AS n FROM roles").get().n, 6);
     assert.ok(db.prepare("SELECT COUNT(*) AS n FROM permissions").get().n >= 8);
     assert.equal(snapshot.organizations, 0);
@@ -140,7 +140,7 @@ describe("HIVE CORE data engine and organization RBAC", function () {
   it("keeps migrations and catalogue idempotent after reopening", function () {
     db.close();
     db = openDatabase(file);
-    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM schema_migrations").get().count, 3);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM schema_migrations").get().count, 4);
     assert.equal(db.prepare("SELECT COUNT(*) AS count FROM app_registry").get().count, MODULES.length);
   });
 });
