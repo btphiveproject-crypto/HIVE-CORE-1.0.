@@ -79,7 +79,7 @@ Voir [le guide de démarrage développeur](docs/05-demarrage-developpeur.md).
 - Navigation de démonstration et tableau de bord initial.
 - Packaging Windows NSIS préparé.
 
-Cette version constitue le socle d'interface et de lancement. L'authentification, la gestion des organisations et des permissions, l'API métier, les licences, les sauvegardes et HIVE AI restent à développer et à tester dans les lots suivants.
+Cette version constitue le socle d'interface et de lancement. Le modèle des organisations, des identités et des permissions RBAC est maintenant présent dans SQLite. L'authentification, les sessions, les écrans d'administration, l'API métier, les licences, les sauvegardes et HIVE AI restent à développer et à tester.
 
 
 ## Moteur de données
