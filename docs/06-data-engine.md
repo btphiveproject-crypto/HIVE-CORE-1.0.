@@ -12,7 +12,7 @@ Mettre en place un stockage local persistant, le modèle multi-organisation et l
 - Mode WAL, clés étrangères activées, délai d'attente SQLite de 5 secondes.
 - Les dépendances natives sont reconstruites pour la version d'Electron via le script `postinstall`.
 
-## Schéma initial — migration 1
+## Schéma de données — migrations 1 à 3
 
 | Table | Rôle |
 |---|---|
@@ -28,6 +28,8 @@ Mettre en place un stockage local persistant, le modèle multi-organisation et l
 | `organization_memberships` | Appartenance et rôle d'un utilisateur par organisation |
 
 Le catalogue est initialisé avec HIVE ERP, HIVE RH, HIVE BTP, HIVE CAD, HIVE CRM et HIVE AI. Ces entrées sont au statut `planned` et ne signifient pas que les applications sont installées.
+
+La migration v2 ajoute les tables d'organisation, d'identité et de RBAC. La migration v3 ajoute les garde-fous de portée des rôles (system vs organization), y compris pour les changements de rôle ultérieurs.
 
 ## Communication Electron
 
