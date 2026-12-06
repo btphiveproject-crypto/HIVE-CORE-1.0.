@@ -41,6 +41,10 @@ installers/        Packaging et installation
 
 Le socle desktop, le moteur SQLite, le modèle multi-organisation/RBAC et l'authentification locale et services IPC d'administration des organisations sont implémentés. Les tests et la validation sur Windows restent à exécuter.
 
+## Licences commerciales
+
+Le registre de licences signées Ed25519 est intégré. Consultez [la documentation HIVE LICENSING](docs/10-hive-licensing.md) avant de générer vos clés. La clé privée ne doit jamais être déposée sur GitHub.
+
 ## Documentation
 
 - [Administration des organisations — interface et permissions](docs/09-administration-organisations-ui.md)
