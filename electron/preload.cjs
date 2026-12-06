@@ -17,5 +17,8 @@ contextBridge.exposeInMainWorld("hiveDesktop", Object.freeze({
   adminUpdateMember: (payload) => ipcRenderer.invoke("hive:admin:update-member", payload),
   adminUpdateUserStatus: (payload) => ipcRenderer.invoke("hive:admin:update-user-status", payload),
   adminListApplications: (id) => ipcRenderer.invoke("hive:admin:list-applications", id),
-  adminSetApplication: (payload) => ipcRenderer.invoke("hive:admin:set-application", payload)
+  adminSetApplication: (payload) => ipcRenderer.invoke("hive:admin:set-application", payload),
+  adminListLicenses: (organizationId) => ipcRenderer.invoke("hive:admin:list-licenses", organizationId),
+  adminInstallLicense: (payload) => ipcRenderer.invoke("hive:admin:install-license", payload),
+  adminSetLicenseStatus: (payload) => ipcRenderer.invoke("hive:admin:set-license-status", payload)
 }));
