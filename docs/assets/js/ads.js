@@ -1,45 +1,74 @@
 (function () {
   "use strict";
   const config = window.HIVE_AD_CONFIG || {};
-  const directEnabled = config.directAds && config.directAds.enabled;
+  const direct = config.directAds || {};
   const adsense = config.adsense || {};
-  const validPublisher = /^ca-pub-[0-9]{16}$/.test(adsense.publisherId || "");
   const slotMap = adsense.slots || {};
 
-  function loadAdSense() {
-    if (!adsense.enabled || !validPublisher) return;
-    const script = document.createElement("script");
-    script.async = true;
-    script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(adsense.publisherId);
-    script.crossOrigin = "anonymous";
-    script.onload = renderAdSense;
-    document.head.appendChild(script);
+  function safeUrl(value) {
+    try {
+      const url = new URL(value, window.location.href);
+      return url.protocol === "https:" ? url.href : "";
+    } catch (_) { return ""; }
   }
 
-  function renderAdSense() {
+  function renderDirectCampaigns() {
+    if (!direct.enabled) return;
+    const campaigns = direct.campaigns || {};
     document.querySelectorAll("[data-ad-slot]").forEach(function (container) {
-      const key = container.dataset.adSlot;
-      const slot = slotMap[key];
-      if (!slot || !/^\d+$/.test(slot)) return;
-      container.innerHTML = "";
-      const label = document.createElement("div");
+      const campaign = campaigns[container.dataset.adSlot];
+      if (!campaign || !campaign.title || !campaign.destination) return;
+      const destination = safeUrl(campaign.destination);
+      if (!destination) return;
+      container.replaceChildren();
+      const label = document.createElement("span");
       label.className = "ad-label";
-      label.textContent = "PUBLICITÉ";
-      const ins = document.createElement("ins");
-      ins.className = "adsbygoogle";
-      ins.style.display = "block";
-      ins.dataset.adClient = adsense.publisherId;
-      ins.dataset.adSlot = slot;
-      ins.dataset.adFormat = "auto";
-      ins.dataset.fullWidthResponsive = "true";
-      container.append(label, ins);
-      try { (window.adsbygoogle = window.adsbygoogle || []).push({}); }
-      catch (error) { console.warn("AdSense non disponible :", error); }
+      label.textContent = campaign.label || "PUBLICITÉ";
+      const title = document.createElement("strong");
+      title.className = "ad-fallback-title";
+      title.textContent = campaign.title;
+      const description = document.createElement("span");
+      description.className = "ad-fallback-copy";
+      description.textContent = campaign.description || "";
+      const link = document.createElement("a");
+      link.href = destination;
+      link.target = "_blank";
+      link.rel = "sponsored noopener noreferrer";
+      link.textContent = campaign.cta || "Découvrir ↗";
+      container.append(label, title, description, link);
     });
   }
 
-  if (!directEnabled) {
-    document.querySelectorAll(".ad-slot").forEach(function (node) { node.hidden = true; });
+  function loadAdSense() {
+    const publisher = adsense.publisherId || "";
+    if (!adsense.enabled || !/^ca-pub-[0-9]{16}$/.test(publisher)) return;
+    const script = document.createElement("script");
+    script.async = true;
+    script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + encodeURIComponent(publisher);
+    script.crossOrigin = "anonymous";
+    script.onload = function () {
+      document.querySelectorAll("[data-ad-slot]").forEach(function (container) {
+        const slot = slotMap[container.dataset.adSlot];
+        if (!slot || !/^\d+$/.test(slot)) return;
+        container.replaceChildren();
+        const label = document.createElement("div");
+        label.className = "ad-label";
+        label.textContent = "PUBLICITÉ";
+        const ins = document.createElement("ins");
+        ins.className = "adsbygoogle";
+        ins.style.display = "block";
+        ins.dataset.adClient = publisher;
+        ins.dataset.adSlot = slot;
+        ins.dataset.adFormat = "auto";
+        ins.dataset.fullWidthResponsive = "true";
+        container.append(label, ins);
+        try { (window.adsbygoogle = window.adsbygoogle || []).push({}); }
+        catch (error) { console.warn("AdSense non disponible :", error); }
+      });
+    };
+    document.head.appendChild(script);
   }
+
+  renderDirectCampaigns();
   loadAdSense();
 })();
